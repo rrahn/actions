@@ -12,7 +12,7 @@ runs:
   using: 'composite'
   steps:
   - name: Setup Package Manager
-    uses: seqan/actions/setup-package-manager@main
+    uses: rrahn/actions/setup-package-manager@fix/apt-llvm-sources
 
   - name: Install GCC
     if: contains(inputs.compiler, 'gcc')
