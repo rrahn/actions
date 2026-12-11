@@ -27,7 +27,14 @@ echo "CXX=${COMPILER/clang/clang++}" >> "${GITHUB_ENV}"
 CLANG_VERSION="${COMPILER:6}"
 
 if [[ "${RUNNER_OS}" == "Linux" ]]; then
-    install "lld-${CLANG_VERSION}" "libc++-${CLANG_VERSION}-dev" "libc++abi-${CLANG_VERSION}-dev" "libomp-${CLANG_VERSION}-dev" "libclang-${CLANG_VERSION}-dev"
+    LIBCXX_PACKAGES=("libc++-${CLANG_VERSION}-dev" "libc++abi-${CLANG_VERSION}-dev")
+    # Since LLVM 20, apt.llvm.org's libc++-N-dev depends on the unversioned libc++1 (= N), but apt picks the newest
+    # libc++1 of all apt.llvm.org sources (e.g., the snapshot) and fails. Hence, pin the runtime to the matching version.
+    LIBCXX_VERSION=$(apt-cache policy "libc++-${CLANG_VERSION}-dev" | awk '/Candidate:/ {print $2}')
+    if apt-cache madison libc++1 | grep -F "| ${LIBCXX_VERSION} |" > /dev/null; then
+        LIBCXX_PACKAGES+=("libc++1=${LIBCXX_VERSION}" "libc++abi1=${LIBCXX_VERSION}")
+    fi
+    install "lld-${CLANG_VERSION}" "${LIBCXX_PACKAGES[@]}" "libomp-${CLANG_VERSION}-dev" "libclang-${CLANG_VERSION}-dev"
     echo "OMP_TOOL_LIBRARIES=/usr/lib/llvm-${CLANG_VERSION}/lib/libarcher.so" >> "${GITHUB_ENV}"
     sudo ln -fs "/usr/bin/llvm-as-${CLANG_VERSION}" /usr/bin/as
     sudo ln -fs "/usr/bin/llvm-ar-${CLANG_VERSION}" /usr/bin/ar
